@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Keyquorum Vault — Privacy Policy</title>
+  <style>
+    :root { --maxw: 860px; }
+    html, body { margin:0; padding:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; color:#222; background:#fff; }
+    .wrap { max-width: var(--maxw); margin: 0 auto; padding: 28px 16px 64px; line-height:1.6; }
+    h1 { font-size: 1.9rem; margin:.2em 0 .6em; }
+    h2 { font-size: 1.25rem; margin: 1.4em 0 .4em; }
+    p, li { font-size: 1rem; }
+    .muted { color:#555; }
+    a { color:#0b57d0; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background:#f4f6f8; padding:0 .25em; border-radius:4px; }
+    .card { background:#fafafa; border:1px solid #eee; border-radius:12px; padding:14px 16px; }
+    ul { padding-left: 1.1em; }
+    footer { margin-top: 3rem; font-size:.95rem; color:#555; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <h1>Keyquorum Vault — Privacy Policy</h1>
+    <p class="muted">Effective date: 22 September 2025 · Version: 1.0</p>
+
+    <section>
+      <h2>1) Who we are</h2>
+      <p><strong>Controller:</strong> Anthony Hatton (trading as “AJH Software”)</p>
+      <p><strong>Contact:</strong> <a href="mailto:support@ajhsoftware.uk">support@ajhsoftware.uk</a></p>
+      <p><strong>Website:</strong> <a href="https://www.ajhsoftware.uk" rel="noopener">https://www.ajhsoftware.uk</a></p>
+      <p>This policy explains how Keyquorum Vault (“the App”) handles information. It applies to the desktop application and any official companion tools we publish (for example, the optional browser extension that talks to the App running on your device).</p>
+    </section>
+
+    <section class="card">
+      <h2>2) Quick summary (plain English)</h2>
+      <ul>
+        <li>We don’t run a cloud service for your vault. Your secrets live only on your device (or your USB if you use Portable mode).</li>
+        <li>We don’t collect analytics or telemetry.</li>
+        <li>We can’t see or recover your vault. If you lose your master password and recovery options, we can’t unlock it.</li>
+        <li>Network features are off by default. If you turn on breach checks, we use privacy-preserving k-anonymity (see §6).</li>
+        <li>If you email us for help, you control what you send. We’ll delete support logs within the timeframe in §8.</li>
+        <li>If you buy through a store (e.g., Microsoft Store), that store handles your purchase data and refunds (see §9).</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>3) What the App stores and where</h2>
+      <ul>
+        <li>Vault contents, authentication secrets (e.g., 2FA seeds), settings and local logs are stored only on your device (or on your removable drive if you choose Portable mode).</li>
+        <li>No vault data is transmitted to AJH Software or any third party by default.</li>
+        <li>You may create encrypted backups/export files for your own storage. We cannot access those files.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>4) What we do NOT collect</h2>
+      <ul>
+        <li>No accounts to use the App.</li>
+        <li>No analytics, crash telemetry, advertising IDs, or tracking.</li>
+        <li>No background uploads of your vault, website usage, or form-fill data.</li>
+        <li>The browser extension (if you install it) communicates with the local App on <code>127.0.0.1</code> to fill passwords; it does not send your vault data to AJH Software or any remote server.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>5) Security overview</h2>
+      <ul>
+        <li><strong>Encryption:</strong> AES-GCM with keys derived using Argon2id (with sensible parameters that may evolve over time).</li>
+        <li><strong>Optional protections:</strong> 2‑factor authentication, auto‑lock, clipboard auto‑clear.</li>
+        <li><strong>Integrity:</strong> release packages include integrity checks and signed manifests where available.</li>
+        <li><strong>Important:</strong> You are responsible for safeguarding your master password, recovery keys, and backup codes. Keep secure offline backups appropriate to your risk tolerance.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>6) Optional network features (off by default)</h2>
+      <ul>
+        <li><strong>Password breach check (Have I Been Pwned® “range” API):</strong> If you enable it, the App sends only the first 5 characters of a SHA‑1 password hash (k‑anonymity). Neither your password nor the full hash is sent.</li>
+        <li><strong>Update check (if enabled):</strong> If the App ever checks for updates, it sends minimal technical information needed to retrieve version data (e.g., app version). This is off unless you enable it in settings or a one‑time prompt.</li>
+        <li>You can keep all network features off and continue using the App fully offline.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>7) Children</h2>
+      <p>The App is not directed to children under 13. We do not knowingly collect data from children.</p>
+    </section>
+
+    <section>
+      <h2>8) If you contact us for support</h2>
+      <ul>
+        <li><strong>What you may send:</strong> your message and any files/logs you choose to attach.</li>
+        <li><strong>Purpose &amp; lawful basis:</strong> to provide support and improve service (legitimate interests) or consent where you explicitly agree.</li>
+        <li><strong>Retention:</strong> we aim to delete support emails/logs within 12 months of closure, or sooner on request unless we must retain them to resolve a continuing issue or comply with law.</li>
+        <li><strong>Recipients:</strong> none by default. If you ask us to consult a vendor for troubleshooting, we’ll only share the minimum necessary and we’ll tell you.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>9) Purchases, refunds, and who holds that data</h2>
+      <ul>
+        <li>If you buy through a digital store (e.g., Microsoft Store), that store is the merchant of record and controls the purchase/billing data and refunds under its own policies.</li>
+        <li>We do not receive your full billing details from the store. We may receive non‑identifying info like license status to unlock features on your device.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>10) Your rights (UK/EU) — when they apply</h2>
+      <p>The App does not collect or store your personal data to provide core functionality. Your vault data stays on your device and we cannot access it.</p>
+      <p>If you choose to send us information (e.g., support emails/logs), you have the following rights over that information: access, correction, deletion, restriction, objection, and data portability. To exercise them, email <a href="mailto:support@ajhsoftware.uk">support@ajhsoftware.uk</a>. We’ll respond within 30 days.</p>
+      <p>For store purchases, exercise your rights regarding billing/refunds with the store (e.g., Microsoft Store).</p>
+      <p>You can also lodge a complaint with the UK Information Commissioner’s Office (ICO): <a href="https://ico.org.uk/" rel="noopener">https://ico.org.uk/</a></p>
+    </section>
+
+    <section>
+      <h2>11) International transfers</h2>
+      <p>We do not transfer your vault data internationally because we do not receive it. If you email us for support, your email may be processed by your email provider or ours in the ordinary course of email delivery.</p>
+    </section>
+
+    <section>
+      <h2>12) Data retention</h2>
+      <ul>
+        <li><strong>Vault:</strong> stored only on your device for as long as you choose.</li>
+        <li><strong>Support materials you send us:</strong> up to 12 months after closure, unless we must keep longer for legal reasons or you ask us to delete sooner (where feasible).</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>13) Changes to this policy</h2>
+      <p>We may update this policy from time to time. We’ll post the latest version at <a href="https://www.ajhsoftware.uk" rel="noopener">https://www.ajhsoftware.uk</a> and include an offline copy in the App.</p>
+      <p>If we add paid features or new processors (e.g., a payment provider), we’ll update this policy before the change takes effect.</p>
+    </section>
+
+    <section>
+      <h2>14) Contact &amp; Helpful links</h2>
+      <ul>
+        <li>Main site: <a href="https://www.ajhsoftware.uk" rel="noopener">https://www.ajhsoftware.uk</a></li>
+        <li>Help &amp; docs: <a href="https://www.ajhsoftware.uk/keyquorum/kqhelp" rel="noopener">https://www.ajhsoftware.uk/keyquorum/kqhelp</a></li>
+        <li>Support form: <a href="https://forms.gle/118nQkUeV5cZyFj27" rel="noopener">https://forms.gle/118nQkUeV5cZyFj27</a></li>
+        <li>Support me: <a href="https://www.ajhsoftware.uk/support-me" rel="noopener">https://www.ajhsoftware.uk/support-me</a></li>
+        <li>Email: <a href="mailto:support@ajhsoftware.uk">support@ajhsoftware.uk</a></li>
+      </ul>
+    </section>
+
+    <footer>
+      <p>Trademarks: “Have I Been Pwned” is a trademark of its respective owner. Other names may be trademarks of their owners.</p>
+    </footer>
+  </main>
+</body>
+</html>

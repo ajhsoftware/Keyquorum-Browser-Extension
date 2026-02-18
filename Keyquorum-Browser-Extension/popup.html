@@ -1,0 +1,80 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Keyquorum</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo"></div>
+      <div class="title">Keyquorum</div>
+    </div>
+    <div id="status" class="pill">Bridge Offline: Keyquorum Must Be Running</div>
+  </header>
+
+  <section class="card">
+    <label>Pairing token</label>
+    <div class="row">
+      <input id="token" type="text" placeholder="Paste token…" />
+      <button id="saveToken">Save</button>
+      <button id="clearToken" title="Disconnect">✕</button>
+    </div>
+    <div class="row">
+      <label>Bridge port</label>
+      <input id="port" type="number" min="1" step="1" value="8742" />
+      <button id="savePort">Set</button>
+    </div>
+    <small>Get this from the Keyquorum app → Pair Browser (Token).</small>
+  </section>
+
+  <section class="grid">
+      <div class="card">
+          <h3>Autofill</h3>
+          <label>For safety reasons, only the data loaded in the current table (category) will be used.</label><br>
+          <label>To save or autofill, make sure you are viewing the correct category:</label><br>
+          <label>• <b>Passwords</b> — used for login fill/save</label><br>
+          <label>• <b>Credit Cards</b> — used for card fill/save</label><br>
+          <label>• <b>Webfill</b> — used for form fill/save</label><br>
+          <label>“Choose from Matches” shows all entries in the current table.</label><br>
+          <label>“Autofill Current Page” loads the first matching entry automatically.</label><br>
+          <button id="fillNow">Autofill current page</button>
+          <button id="chooseFill">Choose from matches</button><br>
+          <label><input id="autoLoad" type="checkbox" checked />  <b>On Load</b> — automatically fill the first match when the page refreshes</label><br>
+          <label><input id="autoFocus" type="checkbox" /> <b>On Focus</b> — fill the first match when clicking the username field</label><br>
+          <label>You may need to refresh the page after enabling this option.</label><br>
+          <div id="choices" class="choices hidden"></div>
+          <button id="openDemo" style="margin-top:6px;">Open Test Page</button>
+      </div>
+
+    <div class="card">
+      <h3>Password</h3>
+      <button id="openPwgen">Open in app</button>
+      <div class="row">
+        <input id="len" type="number" min="8" max="64" value="20" />
+        <label for="len">Length</label>
+      </div>
+      <div class="row toggles">
+        <label><input id="symbols" type="checkbox" checked /> Symbols</label>
+        <label><input id="ambig" type="checkbox" /> Avoid ambiguous</label>
+      </div>
+      <button id="genHere">Generate here</button>
+      <input id="pwOut" type="text" readonly placeholder="Generated password" />
+    </div>
+  </section>
+
+  <section class="grid gated">
+    <div class="card"><h3>Save login:</h3><label>Make sure your in passwords catgury inside app, or the catcury your saving to has the same values as password (Website, Email, Password)</label><button id="saveLogin">Save from page</button></div>
+    <div class="card"><h3>Save card</h3><label>Make sure your in  Credit Cards catgury inside app, before saving</label><button id="saveCard">Save card (page)</button></div>
+    <div class="card"><h3>Save profile</h3><label>Ensure you’re in the <b>Webfill</b> category, or that your selected category matches the website’s form fields. </label><button id="saveProfile">Save profile (page)</button></div>
+  </section>
+
+  <footer><small id="foot">Bridge: http://127.0.0.1:<span id="footPort">8742</span></small></footer>
+
+  <script src="popup.js"></script>
+    
+
+</body>
+</html>
