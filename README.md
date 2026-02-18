@@ -5,6 +5,8 @@ Official browser extension for Keyquorum Vault.
 This extension enables secure autofill functionality
 between supported browsers and the Keyquorum desktop application.
 
+Requires Keyquorum Vault desktop application.
+
 ## Features
 
 - Secure form detection
