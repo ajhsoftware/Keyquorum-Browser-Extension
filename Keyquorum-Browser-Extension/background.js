@@ -30,13 +30,55 @@ function base() {
   return `http://${BRIDGE_HOST}:${BRIDGE_PORT}`;
 }
 
+function hexFromBytes(buf) {
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+function randomNonceHex(size = 16) {
+  const a = new Uint8Array(size);
+  crypto.getRandomValues(a);
+  return hexFromBytes(a);
+}
+
+async function sha256HexFromText(text) {
+  const data = new TextEncoder().encode(text || "");
+  const digest = await crypto.subtle.digest("SHA-256", data);
+  return hexFromBytes(digest);
+}
+
+async function hmacSha256Hex(secret, message) {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(secret || ""),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const sig = await crypto.subtle.sign("HMAC", key, enc.encode(message || ""));
+  return hexFromBytes(sig);
+}
+
+async function authHeaders(token, method, path, bodyText = "") {
+  const headers = {};
+  if (!token) return headers;
+  const ts = String(Math.floor(Date.now() / 1000));
+  const nonce = randomNonceHex(16);
+  const bodyHash = await sha256HexFromText(bodyText || "");
+  const payload = [String(method || "GET").toUpperCase(), path || "", ts, nonce, bodyHash].join("\n");
+  const sig = await hmacSha256Hex(token, payload);
+  headers["X-KQ-Ts"] = ts;
+  headers["X-KQ-Nonce"] = nonce;
+  headers["X-KQ-Signature"] = sig;
+  return headers;
+}
+
 // Fetch bridge status.  Token is optional: without it the bridge
 // responds with limited information.
 async function getStatus(token) {
   try {
-    const resp = await fetch(`${base()}/v1/status`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : {}
-    });
+    const headers = await authHeaders(token, "GET", "/v1/status", "");
+    const resp = await fetch(`${base()}/v1/status`, { headers });
     const data = await resp.json().catch(() => ({}));
     return { ok: resp.ok, code: resp.status, data };
   } catch (e) {
@@ -44,19 +86,93 @@ async function getStatus(token) {
   }
 }
 
+async function getHealth(token) {
+  const status = await getStatus(token);
+  let healthOk = false;
+  let healthData = null;
+  try {
+    const headers = await authHeaders(token, "GET", "/v1/health", "");
+    const resp = await fetch(`${base()}/v1/health`, { headers });
+    const data = await resp.json().catch(() => ({}));
+    if (resp.ok && data && typeof data === "object") {
+      healthOk = true;
+      healthData = data;
+    }
+  } catch (e) {
+    // fall through to compatibility synthesis below
+  }
+
+  const bridge = !!(healthOk || (status && status.code && status.code < 500) || (status && status.ok));
+  const statusAuthMode = (status && status.data && status.data.auth_mode) || "none";
+  const tokenFromStatus = statusAuthMode === "signed" || !!(status && status.data && status.data.status === "ok");
+  const appVaultUnlocked = !!((healthData && healthData.app_vault_unlocked) || (status && status.data && status.data.locked === false));
+  const baseVaultUnlocked = !!(healthData && healthData.vault_unlocked);
+  let authMode = (healthData && healthData.auth_mode) || statusAuthMode || "none";
+
+  let queryWorked = false;
+  let hasEntries = false;
+  let queryCode = 0;
+  let queryAuthMode = "none";
+  try {
+    const tab = await activeTab();
+    const origin = tab?.url ? originOf(tab.url) : "";
+    if (origin && token) {
+      const q = await queryForOrigin(token, origin);
+      queryCode = q?.status || 0;
+      const entries = (q && q.json && (q.json.entries || q.json.matches)) || [];
+      queryAuthMode = (q && q.json && q.json.auth_mode) || "none";
+      queryWorked = queryCode === 200 && Array.isArray(entries);
+      hasEntries = queryWorked && entries.length > 0;
+      if (queryWorked && queryAuthMode === "none" && token) {
+        
+      }
+    }
+  } catch (e) {
+    queryWorked = false;
+    hasEntries = false;
+  }
+
+  if (queryAuthMode === "signed") {
+    authMode = queryAuthMode;
+  }
+
+  const tokenValid = authMode === "signed" || (!!healthData && !!healthData.token_valid) || (tokenFromStatus && queryWorked);
+  const signedAuth = authMode === "signed" || (!!healthData && !!healthData.signed_auth);
+  const sessionOk = !!((healthData && healthData.session) || (tokenValid && appVaultUnlocked) || queryWorked);
+  const vaultUnlocked = !!(baseVaultUnlocked || (tokenValid && appVaultUnlocked && queryWorked));
+  const autofillReady = !!((healthData && healthData.autofill_ready) || (queryWorked && tokenValid));
+
+  return {
+    ok: bridge,
+    code: healthOk ? 200 : (status ? status.code : 0),
+    data: {
+      bridge,
+      auth_mode: authMode,
+      token_valid: tokenValid,
+      signed_auth: signedAuth,
+      session: sessionOk,
+      app_vault_unlocked: appVaultUnlocked,
+      vault_unlocked: vaultUnlocked,
+      autofill_ready: autofillReady,
+      compat: false,
+      query_worked: queryWorked,
+      has_entries: hasEntries,
+      query_code: queryCode
+    }
+  };
+}
+
 // Generic POST helper.  All bridge calls are JSON POSTs with
 // appropriate headers.  The Origin header identifies this extension.
 async function post(path, token, body) {
-  const headers = {
-    "Content-Type": "application/json",
-    Origin: `chrome-extension://${chrome.runtime.id}`
-  };
-  if (token) headers["Authorization"] = `Bearer ${token}`;
+  const bodyText = JSON.stringify(body || {});
+  const headers = await authHeaders(token, "POST", path, bodyText);
+  headers["Content-Type"] = "application/json";
   try {
     const resp = await fetch(`${base()}${path}`, {
       method: "POST",
       headers,
-      body: JSON.stringify(body || {})
+      body: bodyText
     });
     const json = await resp.json().catch(() => ({}));
     return { status: resp.status, json };
@@ -69,16 +185,22 @@ async function queryForOrigin(token, origin) {
   return post("/v1/query", token, { origin });
 }
 
+async function getJson(path, token) {
+  const headers = await authHeaders(token, "GET", path, "");
+  try {
+    const resp = await fetch(`${base()}${path}`, { method: "GET", headers });
+    const data = await resp.json().catch(() => ({}));
+    return { status: resp.status, json: data };
+  } catch (e) {
+    return { status: 0, json: { error: String(e) } };
+  }
+}
+
 // Fetch saved credit cards.  Returns an array of card objects (may be empty).
 async function queryCards(token) {
-  const headers = {
-    Origin: `chrome-extension://${chrome.runtime.id}`
-  };
-  if (token) headers["Authorization"] = `Bearer ${token}`;
   try {
-    const resp = await fetch(`${base()}/v1/card`, { method: "GET", headers });
-    const data = await resp.json().catch(() => ({}));
-    const cards = data && (data.cards || data.data || data.entries) || [];
+    const { json } = await getJson("/v1/card", token);
+    const cards = json && (json.cards || json.data || json.entries) || [];
     return Array.isArray(cards) ? cards : [];
   } catch (e) {
     return [];
@@ -87,14 +209,9 @@ async function queryCards(token) {
 
 // Fetch saved profiles (webfill entries).  Returns an array of profile objects.
 async function queryProfiles(token) {
-  const headers = {
-    Origin: `chrome-extension://${chrome.runtime.id}`
-  };
-  if (token) headers["Authorization"] = `Bearer ${token}`;
   try {
-    const resp = await fetch(`${base()}/v1/webfill`, { method: "GET", headers });
-    const data = await resp.json().catch(() => ({}));
-    const profiles = data && (data.profiles || data.data || data.entries) || [];
+    const { json } = await getJson("/v1/webfill", token);
+    const profiles = json && (json.profiles || json.data || json.entries) || [];
     return Array.isArray(profiles) ? profiles : [];
   } catch (e) {
     return [];
@@ -172,6 +289,22 @@ function originOf(url) {
   }
 }
 
+const PENDING_LOGIN_KEY = "kq_pending_login";
+async function setPendingLogin(item) {
+  if (!item || !item.password) return { ok: false };
+  await chrome.storage.local.set({ [PENDING_LOGIN_KEY]: { ...item, ts: Date.now() } });
+  try { await chrome.action.setBadgeText({ text: "1" }); await chrome.action.setBadgeBackgroundColor({ color: "#16a34a" }); } catch {}
+  return { ok: true };
+}
+async function getPendingLogin() {
+  const data = await chrome.storage.local.get(PENDING_LOGIN_KEY);
+  return data[PENDING_LOGIN_KEY] || null;
+}
+async function clearPendingLogin() {
+  await chrome.storage.local.remove(PENDING_LOGIN_KEY);
+  try { await chrome.action.setBadgeText({ text: "" }); } catch {}
+}
+
 async function activeTab() {
   const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
   return tabs?.[0];
@@ -190,20 +323,19 @@ async function sendContent(tabId, msg) {
 async function listMatches() {
   const cfg = await getCfg();
   const tab = await activeTab();
-  if (!tab?.url) return { entries: [], origin: "" };
+  if (!tab?.url) return { entries: [], origin: "", auth_mode: "none", status: 0 };
   const origin = originOf(tab.url);
-  // Get login entries for this origin
   const { status, json } = await queryForOrigin(cfg.token, origin);
   const list = json && (json.entries || json.matches || json.data || []);
-  const logins = Array.isArray(list) ? list : [];
-  let entries = [];
-  if (logins && logins.length) {
-    entries = logins;
-  } else {
-    const [cards, profiles] = await Promise.all([queryCards(cfg.token), queryProfiles(cfg.token)]);
-    entries = [].concat(cards || [], profiles || []);
+  let authMode = (json && json.auth_mode) || "none";
+  const entries = (status === 200 && Array.isArray(list)) ? list : [];
+  // Some bridge builds return entries but omit auth_mode for /v1/query.
+  // This extension always signs query requests, so treat a successful
+  // entry-bearing response as signed for downstream popup/fill logic.
+  if (status === 200 && entries.length && authMode === "none") {
+    authMode = "signed";
   }
-  return { entries, origin, tabId: tab.id };
+  return { entries, origin, tabId: tab.id, auth_mode: authMode, status };
 }
 // Send a specific entry to the content script of the active tab to fill
 // the login fields.  Returns the result from the content script ({ ok,
@@ -243,10 +375,10 @@ async function autofillFirst() {
 // On install, populate defaults and initialise settings (no context menu).  We use a
 // version-specific flag in storage to avoid overwriting user prefs.
 chrome.runtime.onInstalled.addListener(async () => {
-  const e = await chrome.storage.local.get("installed_v50");
-  if (!e.installed_v50) {
+  const e = await chrome.storage.local.get("installed_v51");
+  if (!e.installed_v51) {
     await setCfg({ autoFillOnLoad: true, autoFillOnFocus: false, port: 8742 });
-    await chrome.storage.local.set({ installed_v50: true });
+    await chrome.storage.local.set({ installed_v51: true });
   }
 });
 
@@ -259,6 +391,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     switch (msg.type) {
       case "kq_status":
         sendResponse(await getStatus(cfg.token));
+        break;
+      case "kq_health":
+        sendResponse(await getHealth(cfg.token));
         break;
       case "kq_set_token": {
         const t = (msg.token || "").trim();
@@ -300,7 +435,40 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       case "kq_save_login": {
         const tab = await activeTab();
         const origin = tab?.url ? originOf(tab.url) : "";
-        sendResponse(await saveLogin(cfg.token, { ...msg.payload, origin, url: tab?.url || "" }));
+        const result = await saveLogin(cfg.token, { ...msg.payload, origin, url: tab?.url || "" });
+        sendResponse(result);
+        break;
+      }
+      case "kq_detect_login_submission": {
+        const item = msg.payload || {};
+        if (item && item.password && (item.username || item.email || item.origin || item.url)) {
+          await setPendingLogin(item);
+          sendResponse({ ok: true });
+        } else {
+          sendResponse({ ok: false });
+        }
+        break;
+      }
+      case "kq_get_pending_login":
+        sendResponse({ ok: true, item: await getPendingLogin() });
+        break;
+      case "kq_get_pending_login_for_origin": {
+        const item = await getPendingLogin();
+        const origin = String(msg.origin || '').trim();
+        const sameOrigin = !!(item && origin && item.origin === origin);
+        sendResponse({ ok: true, item: sameOrigin ? item : null });
+        break;
+      }
+      case "kq_ignore_pending_login":
+        await clearPendingLogin();
+        sendResponse({ ok: true });
+        break;
+      case "kq_save_pending_login": {
+        const item = await getPendingLogin();
+        if (!item) { sendResponse({ ok: false, error: "no-pending-login" }); break; }
+        const result = await saveLogin(cfg.token, item);
+        if ((result.status >= 200 && result.status < 300) || result.json?.saved) { await clearPendingLogin(); }
+        sendResponse(result);
         break;
       }
       case "kq_save_profile":
@@ -308,6 +476,27 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         break;
       case "kq_save_card":
         sendResponse(await saveCard(cfg.token, msg.payload || {}));
+        break;
+      case "kq_list_profiles": {
+        const entries = await queryProfiles(cfg.token);
+        sendResponse({ ok: true, entries });
+        break;
+      }
+      case "kq_list_cards": {
+        const entries = await queryCards(cfg.token);
+        sendResponse({ ok: true, entries });
+        break;
+      }
+      case "kq_fill_profile_entry":
+      case "kq_fill_card_entry": {
+        const tab = await activeTab();
+        if (!tab?.id) { sendResponse({ ok: false, why: 'no-tab' }); break; }
+        const t = msg.type === 'kq_fill_profile_entry' ? 'kq_fill_profile_entry' : 'kq_fill_card_entry';
+        sendResponse(await sendContent(tab.id, { type: t, entry: msg.entry || {} }));
+        break;
+      }
+      case "kq_gen_pw_local":
+        sendResponse({ ok: true, password: kq_localGenPw(msg.options || {}) });
         break;
       default:
         sendResponse({ ok: false, error: "unknown" });

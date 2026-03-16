@@ -7,74 +7,123 @@
   <link rel="stylesheet" href="popup.css" />
 </head>
 <body>
-  <header>
+  <header class="topbar">
     <div class="brand">
       <div class="logo"></div>
-      <div class="title">Keyquorum</div>
+      <div>
+        <div class="title">Keyquorum</div>
+        <div class="subtitle">Secure desktop bridge</div>
+      </div>
     </div>
-    <div id="status" class="pill">Bridge Offline: Keyquorum Must Be Running</div>
+    <div id="status" class="pill">Offline</div>
   </header>
 
-  <section class="card">
-    <label>Pairing token</label>
+  <section class="hero card">
+      <section class="card config-card">
+          <div class="kq-footer">
+              Keyquorum Browser Extension<br>
+              <small>Companion to the Keyquorum desktop vault.</small>
+          </div>
+      </section>
+      <div class="hero-head">
+          <div>
+              <h2>Connection</h2>
+              <p>Clear bridge status with secure signed requests.</p>
+          </div>
+          <button id="refreshHealth" class="ghost">Refresh</button>
+      </div>
+      <div class="health-grid">
+          <div class="health-item"><span id="dotBridge" class="dot"></span><div><b>Bridge</b><small id="txtBridge">Waiting</small></div></div>
+          <div class="health-item"><span id="dotToken" class="dot"></span><div><b>Token</b><small id="txtToken">Waiting</small></div></div>
+          <div class="health-item"><span id="dotSigned" class="dot"></span><div><b>Signed auth</b><small id="txtSigned">Waiting</small></div></div>
+          <div class="health-item"><span id="dotVault" class="dot"></span><div><b>Vault</b><small id="txtVault">Waiting</small></div></div>
+      </div>
+  </section>
+
+  <section class="card config-card">
+    <div class="field-label">Pairing token</div>
     <div class="row">
       <input id="token" type="text" placeholder="Paste token…" />
       <button id="saveToken">Save</button>
       <button id="clearToken" title="Disconnect">✕</button>
     </div>
     <div class="row">
-      <label>Bridge port</label>
+      <div class="field-label compact">Bridge port</div>
       <input id="port" type="number" min="1" step="1" value="8742" />
       <button id="savePort">Set</button>
     </div>
     <small>Get this from the Keyquorum app → Pair Browser (Token).</small>
   </section>
 
-  <section class="grid">
-      <div class="card">
-          <h3>Autofill</h3>
-          <label>For safety reasons, only the data loaded in the current table (category) will be used.</label><br>
-          <label>To save or autofill, make sure you are viewing the correct category:</label><br>
-          <label>• <b>Passwords</b> — used for login fill/save</label><br>
-          <label>• <b>Credit Cards</b> — used for card fill/save</label><br>
-          <label>• <b>Webfill</b> — used for form fill/save</label><br>
-          <label>“Choose from Matches” shows all entries in the current table.</label><br>
-          <label>“Autofill Current Page” loads the first matching entry automatically.</label><br>
-          <button id="fillNow">Autofill current page</button>
-          <button id="chooseFill">Choose from matches</button><br>
-          <label><input id="autoLoad" type="checkbox" checked />  <b>On Load</b> — automatically fill the first match when the page refreshes</label><br>
-          <label><input id="autoFocus" type="checkbox" /> <b>On Focus</b> — fill the first match when clicking the username field</label><br>
-          <label>You may need to refresh the page after enabling this option.</label><br>
-          <div id="choices" class="choices hidden"></div>
-          <button id="openDemo" style="margin-top:6px;">Open Test Page</button>
+  <section id="pendingSaveCard" class="card pending hidden">
+    <h3>Save detected login?</h3>
+    <p id="pendingText">We detected a login on this page.</p>
+    <div class="pending-meta">
+      <div><b id="pendingSite">Site</b></div>
+      <div id="pendingUser" class="muted"></div>
+    </div>
+    <div class="row actions">
+      <button id="savePending" class="primary">Save to vault</button>
+      <button id="ignorePending" class="ghost">Not now</button>
+    </div>
+  </section>
+
+  <section class="grid two-up">
+    <div class="card">
+      <h3>Autofill</h3>
+      <p class="muted">Autofill searches your entire unlocked vault. The current category in the app does not affect browser autofill.</p>
+      <div class="row actions">
+        <button id="fillNow" class="primary">Autofill current page</button>
+        <button id="chooseFill">Choose from matches</button>
       </div>
+      <label class="check"><input id="autoLoad" type="checkbox" checked /> <b>On load</b> — fill the first match when the page refreshes</label>
+      <label class="check"><input id="autoFocus" type="checkbox" /> <b>On focus</b> — fill the first match after clicking a username field</label>
+      <small>Refresh the page after changing auto-fill behaviour.</small>
+      <div id="choices" class="choices hidden"></div>
+      <button id="openDemo" class="ghost spaced">Open Test Page</button>
+    </div>
 
     <div class="card">
-      <h3>Password</h3>
-      <button id="openPwgen">Open in app</button>
-      <div class="row">
+      <h3>Password tools</h3>
+      <div class="row actions">
+        <button id="openPwgen">Open in app</button>
+      </div>
+      <div class="row inline-field">
         <input id="len" type="number" min="8" max="64" value="20" />
         <label for="len">Length</label>
       </div>
       <div class="row toggles">
-        <label><input id="symbols" type="checkbox" checked /> Symbols</label>
-        <label><input id="ambig" type="checkbox" /> Avoid ambiguous</label>
+        <label class="check"><input id="symbols" type="checkbox" checked /> Symbols</label>
+        <label class="check"><input id="ambig" type="checkbox" /> Avoid ambiguous</label>
       </div>
       <button id="genHere">Generate here</button>
       <input id="pwOut" type="text" readonly placeholder="Generated password" />
     </div>
   </section>
 
-  <section class="grid gated">
-    <div class="card"><h3>Save login:</h3><label>Make sure your in passwords catgury inside app, or the catcury your saving to has the same values as password (Website, Email, Password)</label><button id="saveLogin">Save from page</button></div>
-    <div class="card"><h3>Save card</h3><label>Make sure your in  Credit Cards catgury inside app, before saving</label><button id="saveCard">Save card (page)</button></div>
-    <div class="card"><h3>Save profile</h3><label>Ensure you’re in the <b>Webfill</b> category, or that your selected category matches the website’s form fields. </label><button id="saveProfile">Save profile (page)</button></div>
+  <section class="card save-note gated">
+    <h3>Saving</h3>
+    <p class="muted">Save is handled on the page itself. Click a field to see matches, save options, and password tools.</p>
+  </section>
+
+  <section class="card links-card">
+    <h3>Links</h3>
+    <div class="link-grid">
+      <button id="openAppSite" class="link-btn">Download App</button>
+      <button id="openTestPage" class="link-btn">Test Page</button>
+      <button id="openGithub" class="link-btn">GitHub</button>
+    </div>
+    <div class="support-block">
+      <div class="support-title">Support Keyquorum development</div>
+      <div class="support-grid">
+        <button id="openBmac" class="link-btn support-btn">Buy Me a Coffee</button>
+        <button id="openKofi" class="link-btn support-btn">Ko-fi</button>
+        <button id="openPaypal" class="link-btn support-btn">PayPal</button>
+      </div>
+    </div>
   </section>
 
   <footer><small id="foot">Bridge: http://127.0.0.1:<span id="footPort">8742</span></small></footer>
-
   <script src="popup.js"></script>
-    
-
 </body>
 </html>

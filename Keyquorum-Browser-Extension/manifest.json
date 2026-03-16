@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Keyquorum Autofill",
-  "version": "5.0.1",
+  "version": "5.1.6",
   "description": "Modern Keyquorum browser companion with autofill, save and password generation.",
   "action": {
     "default_popup": "popup.html",
